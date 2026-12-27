@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>مصاريفي</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --text: #1f2933; --muted: #6b7785;
+    --primary: #0f766e; --primary-soft: #e6f4f2; --danger: #c2410c; --border: #e3e8ee;
+    --car: #1d4ed8; --car-soft: #e8efff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--primary); color: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  header h1 { margin: 0; font-size: 1.4rem; }
+  .month-nav { display: flex; align-items: center; gap: 8px; }
+  .month-nav button { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 1rem; }
+  .month-nav span { min-width: 130px; text-align: center; font-weight: 600; }
+  nav.tabs { display: flex; gap: 4px; padding: 10px 20px 0; max-width: 1100px; margin: 0 auto; }
+  nav.tabs button { border: 0; background: transparent; padding: 10px 16px; font-size: 1rem; cursor: pointer; border-bottom: 3px solid transparent; color: var(--muted); font-family: inherit; }
+  nav.tabs button.active { color: var(--primary); border-color: var(--primary); font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 40px; }
+  .tab { display: none; } .tab.active { display: block; }
+  .grid { display: grid; gap: 14px; }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 14px; }
+  .two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  .stat .label { color: var(--muted); font-size: .9rem; }
+  .stat .value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+  .stat.car .value { color: var(--car); }
+  .bar { height: 10px; background: var(--border); border-radius: 6px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; background: var(--primary); }
+  .bar.over > div { background: var(--danger); }
+  form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; font-family: inherit; background: #fff; }
+  .btn { background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 1rem; cursor: pointer; font-family: inherit; }
+  .btn.car { background: var(--car); }
+  .btn.light { background: var(--primary-soft); color: var(--primary); }
+  .btn.full { width: 100%; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--border); font-size: .95rem; }
+  th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+  td.num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .del { background: none; border: 0; color: var(--danger); cursor: pointer; font-size: 1.1rem; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: .8rem; }
+  .tag.car { background: var(--car-soft); color: var(--car); }
+  .cat-row { display: flex; justify-content: space-between; font-size: .95rem; margin-top: 10px; }
+  .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .filters { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filters > * { flex: 1; min-width: 150px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .day-group td { background: #f9fafb; font-weight: 600; color: var(--muted); font-size: .85rem; }
+  .hint { color: var(--muted); font-size: .85rem; margin-top: 6px; }
+  #installBtn { display: none; background: #fff; color: var(--primary); border: 0; border-radius: 8px; padding: 6px 12px; font-family: inherit; font-weight: 600; cursor: pointer; }
+
+  /* ---- شاشة الهاتف ---- */
+  @media (max-width: 600px) {
+    header { padding: 12px 14px; position: sticky; top: 0; z-index: 5; }
+    header h1 { font-size: 1.2rem; }
+    .month-nav span { min-width: 105px; font-size: .95rem; }
+    main { padding: 12px 10px 90px; }
+    nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; background: #fff; border-top: 1px solid var(--border);
+               padding: 0 0 env(safe-area-inset-bottom); margin: 0; max-width: none; gap: 0; box-shadow: 0 -2px 8px rgba(0,0,0,.05); }
+    nav.tabs button { flex: 1; padding: 12px 2px; font-size: .85rem; border-bottom: 0; border-top: 3px solid transparent; }
+    nav.tabs button.active { border-top-color: var(--primary); }
+    .stats { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .card { padding: 12px; }
+    .stat .value { font-size: 1.15rem; }
+    .stat .label { font-size: .8rem; }
+    .grid.two { gap: 8px; }
+    input, select { font-size: 16px; padding: 11px 10px; }
+    .btn { padding: 13px 16px; }
+    th, td { padding: 8px 3px; font-size: .88rem; }
+    .del { padding: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧾 مصاريفي <button id="installBtn">⬇ تثبيت</button></h1>
+  <div class="month-nav">
+    <button id="prevMonth" title="الشهر السابق">→</button>
+    <span id="monthLabel"></span>
+    <button id="nextMonth" title="الشهر التالي">←</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="home" class="active">الرئيسية</button>
+  <button data-tab="list">كل المصاريف</button>
+  <button data-tab="car">🚗 السيارة</button>
+  <button data-tab="settings">الإعدادات</button>
+</nav>
+
+<main>
+  <!-- الرئيسية -->
+  <section id="tab-home" class="tab active">
+    <div class="grid stats">
+      <div class="card stat"><div class="label">مصروف اليوم</div><div class="value" id="sToday">0</div></div>
+      <div class="card stat"><div class="label">مصروف الشهر</div><div class="value" id="sMonth">0</div>
+        <div class="bar" id="budgetBar"><div style="width:0"></div></div>
+        <div class="hint" id="budgetHint"></div></div>
+      <div class="card stat"><div class="label">المتبقي من الميزانية</div><div class="value" id="sLeft">—</div></div>
+      <div class="card stat car"><div class="label">مصاريف السيارة هذا الشهر</div><div class="value" id="sCar">0</div></div>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <h2>➕ إضافة مصروف</h2>
+        <form id="expForm">
+          <div class="row">
+            <div><label>المبلغ</label><input type="number" id="fAmount" min="0" step="any" required inputmode="decimal"></div>
+            <div><label>التاريخ</label><input type="date" id="fDate" required></div>
+          </div>
+          <div class="row">
+            <div><label>الفئة</label><select id="fCat"></select></div>
+            <div><label>ملاحظة</label><input type="text" id="fNote" placeholder="اختياري"></div>
+          </div>
+          <div class="row" id="carExtra" style="display:none">
+            <div><label>عداد الكيلومترات</label><input type="number" id="fKm" min="0" placeholder="اختياري"></div>
+            <div><label>عدد اللترات</label><input type="number" id="fLiters" min="0" step="any" placeholder="للوقود فقط"></div>
+          </div>
+          <button class="btn full" type="submit">حفظ</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>📊 حسب الفئة (هذا الشهر)</h2>
+        <div id="catBreakdown"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>آخر المصاريف</h2>
+      <table><tbody id="recentBody"></tbody></table>
+    </div>
+  </section>
+
+  <!-- كل المصاريف -->
+  <section id="tab-list" class="tab">
+    <div class="card">
+      <div class="filters">
+        <input type="text" id="search" placeholder="🔍 بحث في الملاحظات...">
+        <select id="filterCat"></select>
+      </div>
+      <table>
+        <thead><tr><th>الفئة</th><th>ملاحظة</th><th>المبلغ</th><th></th></tr></thead>
+        <tbody id="listBody"></tbody>
+      </table>
+      <div class="hint" id="listTotal"></div>
+    </div>
+  </section>
+
+  <!-- السيارة -->
+  <section id="tab-car" class="tab">
+    <div class="grid stats">
+      <div class="card stat car"><div class="label">مصاريف السيارة هذا الشهر</div><div class="value" id="cMonth">0</div></div>
+      <div class="card stat car"><div class="label">الوقود هذا الشهر</div><div class="value" id="cFuel">0</div></div>
+      <div class="card stat car"><div class="label">آخر قراءة للعداد</div><div class="value" id="cKm">—</div></div>
+      <div class="card stat car"><div class="label">متوسط الاستهلاك</div><div class="value" id="cCons">—</div><div class="hint">يُحسب من تعبئات الوقود التي فيها العداد واللترات</div></div>
+    </div>
+    <div class="grid two">
+      <div class="card">
+        <h2>🔧 التذكيرات</h2>
+        <div id="reminders"></div>
+        <form id="remForm" style="margin-top:12px">
+          <div class="row">
+            <div><label>التذكير</label><input type="text" id="rName" placeholder="مثال: تغيير الزيت" required></div>
+            <div><label>عند الكيلومتر</label><input type="number" id="rKm" min="0" placeholder="أو اترك فارغاً"></div>
+          </div>
+          <div class="row">
+            <div><label>أو بتاريخ</label><input type="date" id="rDate"></div>
+            <div style="display:flex;align-items:end"><button class="btn car full" type="submit">إضافة تذكير</button></div>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>🚗 مصاريف السيارة (هذا الشهر)</h2>
+        <div id="carBreakdown"></div>
+        <h2 style="margin-top:18px">آخر 12 شهراً</h2>
+        <div id="carYear"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- الإعدادات -->
+  <section id="tab-settings" class="tab">
+    <div class="grid two">
+      <div class="card">
+        <h2>⚙️ الإعدادات</h2>
+        <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label>الميزانية الشهرية</label><input type="number" id="setBudget" min="0" placeholder="0 = بدون ميزانية"></div>
+          <div><label>العملة</label><input type="text" id="setCurrency"></div>
+        </div>
+        <button class="btn" id="saveSettings" style="margin-top:12px">حفظ الإعدادات</button>
+      </div>
+      <div class="card">
+        <h2>💾 النسخ الاحتياطي</h2>
+        <p class="hint">البيانات محفوظة في هذا المتصفح فقط. احفظ نسخة احتياطية من حين لآخر.</p>
+        <div class="actions">
+          <button class="btn light" id="exportBtn">تصدير (JSON)</button>
+          <button class="btn light" id="exportCsv">تصدير (Excel/CSV)</button>
+          <label class="btn light" style="margin:0;color:var(--primary)">استيراد<input type="file" id="importFile" accept=".json" hidden></label>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="installHelp" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
+  <div class="card" style="max-width:380px;width:100%">
+    <h2>📲 تثبيت التطبيق على الهاتف</h2>
+    <ol id="helpSteps" style="padding-right:20px;line-height:1.9;margin:0 0 14px"></ol>
+    <button class="btn full" onclick="document.getElementById('installHelp').style.display='none'">حسناً</button>
+  </div>
+</div>
+
+<script>
+const CATS = [
+  { id: 'food',     name: '🛒 مواد غذائية' },
+  { id: 'bread',    name: '🥖 خبز وحليب' },
+  { id: 'meals',    name: '🍽️ مطاعم وقهوة' },
+  { id: 'bills',    name: '💡 فواتير (كهرباء، ماء، غاز)' },
+  { id: 'phone',    name: '📱 هاتف وإنترنت' },
+  { id: 'health',   name: '💊 صحة ودواء' },
+  { id: 'clothes',  name: '👕 ملابس' },
+  { id: 'home',     name: '🏠 بيت ومنزل' },
+  { id: 'family',   name: '👨‍👩‍👧 عائلة وأطفال' },
+  { id: 'fun',      name: '🎉 ترفيه' },
+  { id: 'other',    name: '📦 أخرى' },
+  { id: 'fuel',     name: '⛽ وقود', car: true },
+  { id: 'carmaint', name: '🔧 صيانة وتصليح', car: true },
+  { id: 'oil',      name: '🛢️ تغيير الزيت', car: true },
+  { id: 'carins',   name: '📄 تأمين ووثائق', car: true },
+  { id: 'wash',     name: '🧽 غسيل السيارة', car: true },
+  { id: 'parking',  name: '🅿️ موقف وطريق سريع', car: true },
+];
+const catById = Object.fromEntries(CATS.map(c => [c.id, c]));
+const isCar = id => !!(catById[id] && catById[id].car);
+
+const KEY = 'massarif-data-v1';
+let data = load();
+let viewMonth = monthKey(new Date());
+
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.expenses) return Object.assign({ reminders: [], settings: {} }, d); } catch (e) {}
+  return { expenses: [], reminders: [], settings: { budget: 0, currency: 'د.ج' } };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { console.warn('التخزين غير متاح', e); } render(); }
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function dateStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function monthKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+function shiftMonth(mk, n) { const [y, m] = mk.split('-').map(Number); return monthKey(new Date(y, m - 1 + n, 1)); }
+const MONTHS = ['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function monthName(mk) { const [y, m] = mk.split('-').map(Number); return MONTHS[m - 1] + ' ' + y; }
+function money(n) { return Number(n || 0).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' ' + (data.settings.currency || ''); }
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function sum(arr) { return arr.reduce((s, e) => s + Number(e.amount), 0); }
+function inMonth(mk) { return data.expenses.filter(e => e.date.startsWith(mk)); }
+
+// ---------- form ----------
+const fCat = document.getElementById('fCat');
+fCat.innerHTML = '<optgroup label="يومي">' + CATS.filter(c => !c.car).map(c => `<option value="${c.id}">${c.name}</option>`).join('') + '</optgroup>' +
+                 '<optgroup label="السيارة">' + CATS.filter(c => c.car).map(c => `<option value="${c.id}">${c.name}</option>`).join('') + '</optgroup>';
+document.getElementById('filterCat').innerHTML = '<option value="">كل الفئات</option><option value="__car">🚗 السيارة فقط</option>' + CATS.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+document.getElementById('fDate').value = dateStr(new Date());
+fCat.addEventListener('change', () => { document.getElementById('carExtra').style.display = isCar(fCat.value) ? 'grid' : 'none'; });
+
+document.getElementById('expForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const amount = parseFloat(document.getElementById('fAmount').value);
+  if (!(amount > 0)) return;
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount, date: document.getElementById('fDate').value, cat: fCat.value, note: document.getElementById('fNote').value.trim() };
+  if (isCar(e.cat)) {
+    const km = parseFloat(document.getElementById('fKm').value); if (km > 0) e.km = km;
+    const l = parseFloat(document.getElementById('fLiters').value); if (l > 0) e.liters = l;
+  }
+  data.expenses.push(e);
+  ['fAmount','fNote','fKm','fLiters'].forEach(id => document.getElementById(id).value = '');
+  viewMonth = e.date.slice(0, 7);
+  save();
+  document.getElementById('fAmount').focus();
+});
+
+function delExpense(id) {
+  if (!confirm('حذف هذا المصروف؟')) return;
+  data.expenses = data.expenses.filter(e => e.id !== id); save();
+}
+
+// ---------- render ----------
+function rowHtml(e, showDate) {
+  const c = catById[e.cat] || { name: e.cat };
+  const extra = [e.km ? e.km.toLocaleString('fr-FR') + ' كم' : '', e.liters ? e.liters + ' لتر' : ''].filter(Boolean).join(' · ');
+  return `<tr><td><span class="tag ${c.car ? 'car' : ''}">${c.name}</span></td>
+    <td>${esc(e.note)}${extra ? ` <span class="hint">(${extra})</span>` : ''}${showDate ? ` <span class="hint">${e.date}</span>` : ''}</td>
+    <td class="num">${money(e.amount)}</td><td><button class="del" onclick="delExpense('${e.id}')" title="حذف">✕</button></td></tr>`;
+}
+
+function breakdown(list, el, color) {
+  const total = sum(list);
+  const by = {};
+  list.forEach(e => by[e.cat] = (by[e.cat] || 0) + Number(e.amount));
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = rows.length ? rows.map(([id, v]) => `
+    <div class="cat-row"><span>${(catById[id] || { name: id }).name}</span><span class="num">${money(v)} <span class="hint">${Math.round(v / total * 100)}%</span></span></div>
+    <div class="bar"><div style="width:${v / total * 100}%;background:${color}"></div></div>`).join('') : '<div class="empty">لا توجد مصاريف بعد</div>';
+}
+
+function render() {
+  document.getElementById('monthLabel').textContent = monthName(viewMonth);
+  const month = inMonth(viewMonth);
+  const today = dateStr(new Date());
+  const monthTotal = sum(month);
+  const carList = month.filter(e => isCar(e.cat));
+  const budget = Number(data.settings.budget) || 0;
+
+  document.getElementById('sToday').textContent = money(sum(data.expenses.filter(e => e.date === today)));
+  document.getElementById('sMonth').textContent = money(monthTotal);
+  document.getElementById('sCar').textContent = money(sum(carList));
+  const bar = document.getElementById('budgetBar');
+  if (budget > 0) {
+    const pct = monthTotal / budget * 100;
+    bar.style.display = ''; bar.firstElementChild.style.width = Math.min(pct, 100) + '%';
+    bar.classList.toggle('over', pct > 100);
+    document.getElementById('budgetHint').textContent = Math.round(pct) + '% من الميزانية (' + money(budget) + ')';
+    const left = budget - monthTotal;
+    const sl = document.getElementById('sLeft'); sl.textContent = money(left); sl.style.color = left < 0 ? 'var(--danger)' : '';
+  } else {
+    bar.style.display = 'none';
+    document.getElementById('budgetHint').textContent = 'حدد ميزانية شهرية من الإعدادات';
+    document.getElementById('sLeft').textContent = '—';
+  }
+
+  breakdown(month, document.getElementById('catBreakdown'), 'var(--primary)');
+
+  const recent = [...data.expenses].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 8);
+  document.getElementById('recentBody').innerHTML = recent.length ? recent.map(e => rowHtml(e, true)).join('') : '<tr><td class="empty">ابدأ بإضافة أول مصروف ☝️</td></tr>';
+
+  renderList();
+  renderCar(carList);
+  document.getElementById('setBudget').value = data.settings.budget || '';
+  document.getElementById('setCurrency').value = data.settings.currency || '';
+}
+
+function renderList() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const fc = document.getElementById('filterCat').value;
+  let list = inMonth(viewMonth).filter(e =>
+    (!q || (e.note || '').toLowerCase().includes(q)) &&
+    (!fc || (fc === '__car' ? isCar(e.cat) : e.cat === fc)));
+  list.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  let html = '', lastDay = '';
+  list.forEach(e => {
+    if (e.date !== lastDay) {
+      lastDay = e.date;
+      const dayTotal = sum(list.filter(x => x.date === e.date));
+      const d = new Date(e.date + 'T00:00');
+      html += `<tr class="day-group"><td colspan="2">${d.toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' })}</td><td class="num">${money(dayTotal)}</td><td></td></tr>`;
+    }
+    html += rowHtml(e, false);
+  });
+  document.getElementById('listBody').innerHTML = html || '<tr><td colspan="4" class="empty">لا توجد مصاريف في هذا الشهر</td></tr>';
+  document.getElementById('listTotal').textContent = list.length ? `${list.length} عملية — المجموع: ${money(sum(list))}` : '';
+}
+
+function lastKm() {
+  const kms = data.expenses.filter(e => e.km).map(e => e.km);
+  return kms.length ? Math.max(...kms) : null;
+}
+
+function renderCar(carList) {
+  document.getElementById('cMonth').textContent = money(sum(carList));
+  document.getElementById('cFuel').textContent = money(sum(carList.filter(e => e.cat === 'fuel')));
+  const km = lastKm();
+  document.getElementById('cKm').textContent = km ? km.toLocaleString('fr-FR') + ' كم' : '—';
+
+  // consumption: fuel fills with km & liters, sorted by km; liters of later fills over distance
+  const fills = data.expenses.filter(e => e.cat === 'fuel' && e.km && e.liters).sort((a, b) => a.km - b.km);
+  if (fills.length >= 2) {
+    const dist = fills[fills.length - 1].km - fills[0].km;
+    const liters = fills.slice(1).reduce((s, e) => s + e.liters, 0);
+    const cost = fills.slice(1).reduce((s, e) => s + Number(e.amount), 0);
+    document.getElementById('cCons').innerHTML = dist > 0
+      ? (liters / dist * 100).toFixed(1) + ' ل/100كم<div class="hint">' + money(cost / dist) + ' لكل كم</div>' : '—';
+  } else document.getElementById('cCons').textContent = '—';
+
+  breakdown(carList, document.getElementById('carBreakdown'), 'var(--car)');
+
+  const months = []; for (let i = 11; i >= 0; i--) months.push(shiftMonth(monthKey(new Date()), -i));
+  const vals = months.map(m => sum(inMonth(m).filter(e => isCar(e.cat))));
+  const max = Math.max(...vals, 1);
+  document.getElementById('carYear').innerHTML = vals.some(v => v) ? months.map((m, i) => `
+    <div class="cat-row" style="margin-top:6px"><span>${monthName(m)}</span><span class="num">${money(vals[i])}</span></div>
+    <div class="bar"><div style="width:${vals[i] / max * 100}%;background:var(--car)"></div></div>`).join('') : '<div class="empty">لا توجد بيانات بعد</div>';
+
+  // reminders
+  const today = dateStr(new Date());
+  document.getElementById('reminders').innerHTML = data.reminders.length ? '<table>' + data.reminders.map(r => {
+    let status = '', due = false;
+    if (r.km) { const left = km ? r.km - km : null; due = left !== null && left <= 500;
+      status = `عند ${r.km.toLocaleString('fr-FR')} كم` + (left !== null ? ` (${left > 0 ? 'باقي ' + left.toLocaleString('fr-FR') + ' كم' : 'حان الوقت!'})` : ''); }
+    if (r.date) { const days = Math.round((new Date(r.date) - new Date(today)) / 86400000); due = due || days <= 7;
+      status += (status ? ' · ' : '') + `بتاريخ ${r.date} (${days > 0 ? 'باقي ' + days + ' يوم' : 'حان الوقت!'})`; }
+    return `<tr><td>${due ? '⚠️ ' : ''}<b>${esc(r.name)}</b><div class="hint">${status}</div></td><td style="width:30px"><button class="del" onclick="delReminder('${r.id}')">✕</button></td></tr>`;
+  }).join('') + '</table>' : '<div class="empty">لا توجد تذكيرات (مثل: تغيير الزيت، التأمين، الفحص التقني)</div>';
+}
+
+document.getElementById('remForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const r = { id: Date.now().toString(36), name: document.getElementById('rName').value.trim() };
+  const km = parseFloat(document.getElementById('rKm').value); if (km > 0) r.km = km;
+  const d = document.getElementById('rDate').value; if (d) r.date = d;
+  if (!r.km && !r.date) { alert('حدد كيلومتراً أو تاريخاً للتذكير'); return; }
+  data.reminders.push(r);
+  ['rName','rKm','rDate'].forEach(id => document.getElementById(id).value = '');
+  save();
+});
+function delReminder(id) { data.reminders = data.reminders.filter(r => r.id !== id); save(); }
+
+// ---------- navigation ----------
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + b.dataset.tab));
+}));
+document.getElementById('prevMonth').onclick = () => { viewMonth = shiftMonth(viewMonth, -1); render(); };
+document.getElementById('nextMonth').onclick = () => { viewMonth = shiftMonth(viewMonth, 1); render(); };
+document.getElementById('search').oninput = renderList;
+document.getElementById('filterCat').onchange = renderList;
+
+// ---------- settings & backup ----------
+document.getElementById('saveSettings').onclick = () => {
+  data.settings.budget = parseFloat(document.getElementById('setBudget').value) || 0;
+  data.settings.currency = document.getElementById('setCurrency').value.trim();
+  save(); alert('تم الحفظ ✔');
+};
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+}
+document.getElementById('exportBtn').onclick = () => download('massarif-' + dateStr(new Date()) + '.json', JSON.stringify(data, null, 2), 'application/json');
+document.getElementById('exportCsv').onclick = () => {
+  const lines = [['التاريخ','الفئة','المبلغ','ملاحظة','العداد','اللترات'].join(';')];
+  [...data.expenses].sort((a, b) => a.date.localeCompare(b.date)).forEach(e =>
+    lines.push([e.date, (catById[e.cat] || {}).name || e.cat, e.amount, '"' + (e.note || '').replace(/"/g, '""') + '"', e.km || '', e.liters || ''].join(';')));
+  download('massarif-' + dateStr(new Date()) + '.csv', '﻿' + lines.join('\n'), 'text/csv');
+};
+document.getElementById('importFile').onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    try { const d = JSON.parse(t); if (!Array.isArray(d.expenses)) throw 0;
+      if (confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. متابعة؟')) { data = Object.assign({ reminders: [], settings: {} }, d); save(); }
+    } catch (e) { alert('الملف غير صالح'); }
+  });
+  ev.target.value = '';
+};
+
+render();
+
+// ---------- تطبيق الهاتف ----------
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+}
+// طلب تخزين دائم حتى لا يحذف المتصفح البيانات تلقائياً
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+let installEvt = null;
+const installBtn = document.getElementById('installBtn');
+const isInstalled = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (!isInstalled) installBtn.style.display = 'inline-block';
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+window.addEventListener('appinstalled', () => { installBtn.style.display = 'none'; });
+
+function installHelp() {
+  const ua = navigator.userAgent;
+  let steps;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+    steps = ['التطبيق مفتوح من رابط غير آمن أو من ملف على الجهاز.', 'افتحه من رابط Netlify الذي يبدأ بـ https://'];
+  } else if (/SamsungBrowser/i.test(ua)) {
+    steps = ['أنت تستعمل متصفح سامسونج.', 'اضغط على زر القائمة ☰ في الأسفل.', 'اختر <b>Add page to</b> ثم <b>Home screen</b><br><span class="hint">(بالعربية: «إضافة صفحة إلى» ثم «الشاشة الرئيسية»)</span>', 'أو افتح نفس الرابط في Chrome (أفضل).'];
+  } else if (/; wv\)|FBAN|FBAV|Instagram|Messenger|WhatsApp/i.test(ua)) {
+    steps = ['الرابط مفتوح داخل تطبيق آخر (واتساب أو فيسبوك...).', 'اضغط ⋮ واختر <b>Open in Chrome</b>، ثم أعد المحاولة.'];
+  } else {
+    steps = ['اضغط على ⋮ (الثلاث نقاط) أعلى يمين Chrome.', 'اختر <b>Install app</b> أو <b>Add to Home screen</b><br><span class="hint">(بالعربية: «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»)</span>', 'اضغط <b>Install</b> أو <b>Add</b>.', 'إذا لم يظهر الخيار: أغلق Chrome تماماً وافتح الرابط من جديد، وانتظر ثوانٍ قليلة.'];
+  }
+  document.getElementById('helpSteps').innerHTML = steps.map(s => '<li>' + s + '</li>').join('');
+  document.getElementById('installHelp').style.display = 'flex';
+}
+installBtn.onclick = () => {
+  if (installEvt) {
+    installEvt.prompt();
+    installEvt.userChoice.then(c => { if (c.outcome === 'accepted') installBtn.style.display = 'none'; }).finally(() => installEvt = null);
+  } else installHelp();
+};
+</script>
+</body>
+</html>
